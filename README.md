@@ -55,3 +55,7 @@ To put it online, use the `Dockerfile` with a disk at `/data`. The [guide](https
 ## License
 
 The code is [MIT](LICENSE). The website's photo and the GoodMeetsGreat logo belong to GoodMeetsGreat, and the AI logos belong to their owners. None of them are covered by it. Open source by [GoodMeetsGreat](https://goodmeetsgreat.com).
+
+## Want help?
+
+Lead Router is made by [GoodMeetsGreat](https://goodmeetsgreat.com), a B2B lead generation agency. Try our [free outbound skills](https://dieginmachin.github.io/gmg-skills/), or [book a call](https://calendio.ai/diego-garza/intro-call?utm_source=lead-router&utm_content=readme) if you want more leads to route.
