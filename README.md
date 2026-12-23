@@ -54,4 +54,4 @@ To put it online, use the `Dockerfile` with a disk at `/data`. The [guide](https
 
 ## License
 
-The code is [MIT](LICENSE). The photo on the website belongs to GoodMeetsGreat and isn't covered by it. Open source by [GoodMeetsGreat](https://goodmeetsgreat.com).
+The code is [MIT](LICENSE). The website's photo and the GoodMeetsGreat logo belong to GoodMeetsGreat, and the AI logos belong to their owners. None of them are covered by it. Open source by [GoodMeetsGreat](https://goodmeetsgreat.com).
