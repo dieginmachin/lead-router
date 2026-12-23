@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { ASSETS, PAGE, leadsData } from "./page.js";
+import { designSheet } from "./ai.js";
 import { setupRoutes } from "./setup-api.js";
 import { readSheet } from "./web.js";
 
@@ -56,7 +57,7 @@ export function createApp({ settings, store, router, config = null, agent = null
       }
 
       const asset = req.method === "GET" && Object.hasOwn(ASSETS, url.pathname) && ASSETS[url.pathname];
-      if (!asset && !["GET /", "GET /api/leads", "POST /api/assign", "POST /api/resend", "POST /api/add", "POST /api/sheet"].includes(at) && !setup?.has(at)) { req.resume(); return reply(404, { error: "Not found." }); }
+      if (!asset && !["GET /", "GET /api/leads", "POST /api/assign", "POST /api/resend", "POST /api/add", "POST /api/sheet", "POST /api/design", "POST /api/sheets", "POST /api/sheets/delete", "POST /api/sample"].includes(at) && !setup?.has(at)) { req.resume(); return reply(404, { error: "Not found." }); }
       const password = Buffer.from((req.headers.authorization || "").replace(/^Basic /i, ""), "base64").toString().split(":").slice(1).join(":");
       const cookie = (req.headers.cookie || "").match(/(?:^|;\s*)lead_router=([\da-f]{64})/)?.[1] || "";
       if (!same(cookie, session()) && !same(password, settings.adminPassword)) { req.resume(); return reply(401, { error: "Password needed." }, { "www-authenticate": 'Basic realm="Lead router"' }); }
@@ -65,17 +66,28 @@ export function createApp({ settings, store, router, config = null, agent = null
         return res.end(asset ? asset[1] : PAGE);
       }
       if (at === "GET /api/setup" && setup) return reply(200, setup.get());
-      if (at === "GET /api/leads") return reply(200, leadsData({ store, settings, status: router.status() }));
+      if (at === "GET /api/leads") return reply(200, leadsData({ store, settings, router, sheet: url.searchParams.get("sheet") || "", status: router.status() }));
       // Browsers attach the password to any site's request, so accept only changes made from this page.
       let from = ""; try { from = new URL(req.headers.origin).host; } catch {}
       if (from !== req.headers.host) { req.resume(); return reply(403, { error: "Open the review page and try again." }); }
-      const data = read(await body(req, at === "POST /api/add" ? BIG : LIMIT), "application/json");
+      const data = read(await body(req, ["POST /api/add", "POST /api/sheets"].includes(at) ? BIG : LIMIT), "application/json");
       if (at === "POST /api/sheet") { try { return reply(200, { text: await readSheet(data.url) }); } catch (e) { return reply(400, { error: e.message }); } }
+      if (at === "POST /api/design") { try { return reply(200, await designSheet(settings, { ...data, now: data.sheet ? router.plan(String(data.sheet)) : null })); } catch (e) { return reply(400, { error: e.message }); } }
+      if (at === "POST /api/sample") return reply(200, { id: router.addSample() });
+      if (at === "POST /api/sheets") {
+        let cfg; try { cfg = globalThis.Router.cleanPlan(data.plan, undefined, data.id ? router.plan(String(data.id)) : null); } catch (e) { return reply(400, { error: e.message }); }
+        if (!data.id) return reply(200, { id: router.addSheet(cfg) });
+        if (router.plan(String(data.id))?.sample) { cfg.sample = true; data.keep = true; } // the example has nothing to look up
+        return (data.keep ? router.editSheet : router.changeSheet)(String(data.id), cfg) ? reply(200, { id: data.id }) : reply(404, { error: "That sheet no longer exists." });
+      }
+      if (at === "POST /api/sheets/delete") return router.dropSheet(String(data.id || "")) ? reply(200, { ok: true }) : reply(404, { error: "That sheet no longer exists." });
       if (at === "POST /api/add") {
+        const sheet = String(data.sheet || ""); if (!router.plan(sheet)) return reply(404, { error: "That sheet no longer exists." });
+        if (router.plan(sheet).sample) return reply(400, { error: "This is the example sheet. Choose New sheet to check your own list." });
         const list = Array.isArray(data.leads) ? data.leads.filter(l => l && typeof l === "object" && !Array.isArray(l)) : [];
         if (!list.length) return reply(400, { error: "No leads were sent." });
         if (list.length > 5000) return reply(400, { error: "Add up to 5,000 leads at a time." });
-        return reply(200, router.addMany(list, "paste"));
+        return reply(200, router.addMany(list, "paste", sheet));
       }
       if (setup?.has(at)) { try { return reply(200, await setup.post(at, data)); } catch (e) { return reply(400, { error: e.message }); } }
       const ids = Array.isArray(data.ids) ? data.ids.slice(0, 2000).map(String) : [];

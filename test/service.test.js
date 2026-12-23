@@ -123,6 +123,12 @@ test("a bad API key pauses the queue and loses nothing", async () => {
   fixed = true; assert.equal((await r.done(id)).state, "routed"); assert.equal(r.router.status().blocked, null);
 });
 
+test("no credit pauses with a plain message, and waiting doesn't use up the daily limit", async () => {
+  const r = await rig({ claude: () => [400, { type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low" } }] });
+  await r.lead({ website: "acme.com" }); await until(() => r.calls.length >= 3);
+  assert.match(r.router.status().blocked, /credit has run out/); assert.ok(r.router.status().usedToday <= 1);
+});
+
 test("CRM failures are retried with the same id, then can be sent again", async () => {
   let up = false; const r = await rig({ claude: () => message(answer()), crm: n => up ? 200 : n % 2 ? 500 : 302 });
   await r.lead({ website: "acme.com" });

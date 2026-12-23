@@ -1,5 +1,5 @@
 // Four short setup screens: AI, teams, CRM, first leads. The same screens are the settings later.
-globalThis.createSetup = ({ root, info, saved, finish }) => {
+globalThis.createSetup = ({ root, info, saved, finish, example }) => {
   const { el, arrow, api } = UI;
   const STEPS = ["Your AI", "Your teams", "Your CRM", "Your leads"];
   const AI = {
@@ -36,19 +36,19 @@ globalThis.createSetup = ({ root, info, saved, finish }) => {
   }
 
   function screenTeams() {
-    const list = el("div", { className: "teams" }), rules = el("textarea", { rows: 3, value: info().teams.rules });
-    const row = t => { const r = el("fieldset", { data: { id: t.id || "", crm: t.crm || "" } }, el("legend", { className: "sr", textContent: t.name || "New team" }), field("Team", el("input", { value: t.name, maxLength: 60 })), field("What belongs here", el("textarea", { rows: 3, value: t.what, maxLength: 1000 })), field("Industry codes", el("input", { value: t.naics, placeholder: "All other codes" })), el("button", { type: "button", className: "plain", textContent: "Remove", onclick: () => { if (list.children.length > 2) r.remove(); } })); return r; };
-    list.append(...info().teams.teams.map(row));
+    const rules = el("textarea", { rows: 3, value: info().teams.rules }), edit = Groups.create({ groups: info().teams.teams, industries: true, noun: "team", max: 20 });
     const { out, b } = next("Save teams", async () => {
-      const used = new Set(), teams = [...list.children].map((r, n) => {
-        const [name, what, naics] = [...r.querySelectorAll("input,textarea")].map(x => x.value.trim()); if (!name || !what) throw new Error("Give every team a name and a description.");
-        let id = r.dataset.id || name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+|-+$/g, "") || `team-${n + 1}`; if (id === "unsure") id = "team-unsure"; while (used.has(id)) id += "-2"; used.add(id);
-        return { id, name, naics, what, ...(r.dataset.crm && { crm: r.dataset.crm }) };
+      const used = new Set(), teams = edit.read().map((t, n) => {
+        if (!t.name) throw new Error("Give every team a name.");
+        let id = t.id || t.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+|-+$/g, "") || `team-${n + 1}`; if (id === "unsure") id = "team-unsure"; while (used.has(id)) id += "-2"; used.add(id);
+        return { ...t, id, what: t.what || t.name };
       });
-      if (!teams.some(t => !t.naics)) throw new Error("Leave the industry codes empty for one team. It gets every company that fits nowhere else.");
-      teams.sort((a, b) => !a.naics - !b.naics); await save({ teams: { teams, rules: rules.value } }); return "Saved.";
+      const rest = teams.filter(t => !t.naics);
+      if (!rest.length) throw new Error("One team has to take everything else. Clear its industries, or add “Everything else”.");
+      if (rest.length > 1) throw new Error(`Choose the industries for ${rest.slice(0, -1).map(t => t.name).join(" and ")}. Only one team can take everything else.`);
+      teams.sort((a, b) => !a.naics - !b.naics); await save({ teams: Groups.fitRules({ teams, rules: rules.value }, Router.DEFAULTS) }); return "Saved.";
     });
-    return ["Who gets which leads?", "Start with these four, or change them. The descriptions are what the AI reads.", list, el("button", { type: "button", textContent: "Add a team", onclick: () => { const r = row({ name: "", what: "", naics: "" }); list.append(r); r.querySelector("input").focus(); } }), field("House rules", rules, "Industry codes are NAICS codes. A lead is routed by itself only when its team scores 55 or more and the AI agrees."), el("div", { className: "next" }, b, back(), out)];
+    return ["Who gets which leads?", "Type your teams, or click the industries you sell to. You can change them any time.", edit.node, el("details", { className: "how" }, el("summary", { textContent: "Rules for close calls" }), field("House rules", rules, "A lead is routed by itself only when its team scores 55 or more and the AI agrees.")), el("div", { className: "next" }, b, back(), out)];
   }
 
   function screenCrm() {
@@ -75,7 +75,7 @@ globalThis.createSetup = ({ root, info, saved, finish }) => {
   function go(n) {
     step = Math.max(0, Math.min(3, n)); add = null; const [title, lede, ...rest] = [screenAi, screenTeams, screenCrm, screenLeads][step]();
     const done = info().ready, h = el("h1", { textContent: title, tabIndex: -1 });
-    root.replaceChildren(el("ol", { className: "steps" }, ...STEPS.map((s, i) => el("li", {}, el("button", { type: "button", textContent: s, disabled: i > step && !done, attrs: i === step ? { "aria-current": "step" } : {}, className: i < step ? "past" : "", onclick: () => go(i) })))), h, el("p", { className: "lede", textContent: lede }), ...rest.filter(Boolean));
+    root.replaceChildren(el("ol", { className: "steps" }, ...STEPS.map((s, i) => el("li", {}, el("button", { type: "button", textContent: s, disabled: i > step && !done, attrs: i === step ? { "aria-current": "step" } : {}, className: i < step ? "past" : "", onclick: () => go(i) })))), h, el("p", { className: "lede", textContent: lede }), ...rest.filter(Boolean), ...(example && (step === 0 || step === 3) ? [el("p", { className: "seeone after" }, "Just looking? ", el("button", { type: "button", className: "plain", textContent: "Open a finished example", onclick: example }), " It needs no AI and no key.")] : []));
     h.focus({ preventScroll: true }); scrollTo(0, 0);
   }
   return { go, add: () => add };

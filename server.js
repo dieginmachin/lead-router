@@ -12,7 +12,7 @@ try { config = openConfig(); settings = loadSettings(config.env(), config.teams(
 const store = openStore(settings.db);
 let made = null, lookup;
 // Setup can change the AI while we run, so build the lookup again when its settings change.
-const classify = domain => { if (made !== settings.ai) { lookup = createLookup(settings); made = settings.ai; } return lookup(domain); };
+const classify = (domain, cfg) => { if (made !== settings.ai) { lookup = createLookup(settings); made = settings.ai; } return lookup(domain, cfg); };
 const router = createRouter({ settings, store, classify });
 const app = createApp({ settings, store, router, config, agent: createAgent({ settings, store, router }) });
 app.requestTimeout = 30_000;

@@ -25,7 +25,7 @@ globalThis.Score = (() => {
     if (!lead) return el("div");
     let only = null; const list = el("ol", { className: "signals" }), title = el("h4"), all = el("button", { type: "button", className: "plain", textContent: "Show all", onclick: () => pick(null) });
     const rows = m.industries.map((i, n) => el("button", { type: "button", className: "ind", attrs: { "aria-pressed": "false" }, style: `--i:${n}`, onclick: () => pick(only === i.naics ? null : i.naics) },
-      el("span", { className: "nm" }, i.title || `NAICS ${i.naics}`, el("small", { className: "dot c" + teams.findIndex(t => t.id === i.team) % 4 }, `${team(i.team)?.name || ""} · ${i.naics}`)), el("b", { textContent: i.score }), bar([{ score: i.score, tone: i.team === lead.id ? tone(m, held) : "rest" }])));
+      el("span", { className: "nm" }, i.title || `NAICS ${i.naics}`, meta.direct ? null : el("small", { className: "dot c" + teams.findIndex(t => t.id === i.team) % 8 }, `${team(i.team)?.name || ""} · ${i.naics}`)), el("b", { textContent: i.score }), bar([{ score: i.score, tone: i.team === lead.id ? tone(m, held) : "rest" }])));
     function pick(code) {
       only = code; rows.forEach((b, n) => b.setAttribute("aria-pressed", m.industries[n].naics === code));
       const shown = m.signals.filter(s => !code || s.naics === code).sort((a, b) => b.points - a.points), most = Math.max(...m.signals.map(s => s.points));
@@ -39,10 +39,10 @@ globalThis.Score = (() => {
     return el("div", { className: "scored" },
       el("section", { className: "scorecard" + (held ? " held" : ""), attrs: { "aria-label": "Match score" } },
         el("div", { className: "big" }, el("span", {}, el("small", { textContent: held ? "Best match so far" : r.manual ? "Best match before you chose" : "Best match" }), el("h4", { textContent: team(lead.id)?.name || "" })), el("b", { className: "digits", textContent: m.score })),
-        el("div", { className: "scale" }, bar(m.teams.map((t, i) => ({ score: t.score, tone: i ? "rest" : tone(m, held) })), { route: meta.route }), el("small", { style: `left:${pct(meta.route)}`, textContent: `${meta.route} to route by itself` })),
-        el("h4", { className: "sub", textContent: "Possible industries" }), el("div", { className: "inds" }, ...rows, left ? el("div", { className: "ind left", style: `--i:${rows.length}` }, el("span", { className: "nm", textContent: "Not proven either way" }), el("b", { textContent: left }), bar([{ score: left, tone: "gap" }])) : null)),
+        el("div", { className: "scale" }, bar(m.teams.map((t, i) => ({ score: t.score, tone: i ? "rest" : tone(m, held) })), { route: meta.route }), el("small", { style: `left:${pct(meta.route)}`, textContent: `${meta.route} to ${meta.direct ? "sort" : "route"} by itself` })),
+        el("h4", { className: "sub", textContent: meta.direct ? "How the groups compare" : "Possible industries" }), el("div", { className: "inds" }, ...rows, left ? el("div", { className: "ind left", style: `--i:${rows.length}` }, el("span", { className: "nm", textContent: "Not proven either way" }), el("b", { textContent: left }), bar([{ score: left, tone: "gap" }])) : null)),
       el("section", { className: "why" }, el("div", { className: "whyhead" }, title, all), list,
-        el("p", { className: "soft", textContent: "What a company sells and how it earns count most. Who it sells to and who owns it count least." })));
+        el("p", { className: "soft", textContent: meta.direct ? [meta.most.length && `Counts most: ${meta.most.join(", ")}.`, meta.little.length && `Counts least: ${meta.little.join(", ")}.`].filter(Boolean).join(" ") : "What a company sells and how it earns count most. Who it sells to and who owns it count least." })));
   }
   return { bar, cell, detail };
 })();

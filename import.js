@@ -7,7 +7,8 @@ globalThis.Import = (() => {
   const SOCIAL = /^(https?:\/\/)?([a-z-]+\.)?(linkedin|facebook|instagram|twitter|x|youtube|tiktok|crunchbase)\.com\/./i; // a profile page, not the company's own site
   const isMail = s => new RegExp(`^${MAIL.source}$`, "i").test(s), isSite = s => SITE.test(s) && !s.includes("@") && !FILES.test(s) && !SOCIAL.test(s);
   const trim = s => String(s ?? "").trim().replace(/^[<("'[]+|[>)"'\],;.]+$/g, "");
-  const useful = v => isMail(trim(v)) || isSite(trim(v));
+  // A cell can hold more than one address, such as "http://a.com http://b.com". The first one counts.
+  const useful = v => { const t = trim(v), first = trim(t.split(/[\s,;]+/)[0]); return isMail(t) || isSite(t) || isMail(first) || /^https?:/i.test(first) && isSite(first); };
 
   function table(text, sep) {
     const rows = [[""]]; let quoted = false;

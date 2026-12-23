@@ -15,6 +15,8 @@ export function openStore(file) {
       state TEXT NOT NULL DEFAULT 'waiting', tries INTEGER NOT NULL DEFAULT 0, next INTEGER NOT NULL DEFAULT 0, error TEXT, created INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS sends_state ON sends(state, next);`);
   try { db.exec("ALTER TABLE leads ADD COLUMN source TEXT NOT NULL DEFAULT 'form'"); } catch {} // already there
+  try { db.exec("ALTER TABLE leads ADD COLUMN sheet TEXT NOT NULL DEFAULT ''"); } catch {}
+  db.exec("CREATE TABLE IF NOT EXISTS sheets(id TEXT PRIMARY KEY, plan TEXT NOT NULL, created INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS leads_sheet ON leads(sheet, created);");
   const cache = new Map();
   const q = sql => cache.get(sql) || cache.set(sql, db.prepare(sql)).get(sql);
   return {

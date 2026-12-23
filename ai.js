@@ -1,6 +1,6 @@
 // Every AI that can look companies up. Claude searches the web itself. The others get the company's own pages from us.
 import Anthropic from "@anthropic-ai/sdk";
-import { LookupError, createClassifier } from "./classify.js";
+import { LookupError, createClassifier, designWithClaude } from "./classify.js";
 import { readCompany } from "./web.js";
 import "./logic.js";
 const R = globalThis.Router;
@@ -45,14 +45,33 @@ export function createLookup(settings, { client, read = readCompany } = {}) {
   if (ai.provider === "claude") return createClassifier(settings, client || new Anthropic({ ...(ai.key && { apiKey: ai.key }), timeout: 240_000, maxRetries: 2 }));
   if (!ai.provider || ai.provider === "assistant") return async () => { throw new LookupError("setup", "Connect your AI to start checking leads."); };
   if (!ai.model) return async () => { throw new LookupError("setup", "Choose a model in Setup."); };
-  return async domain => {
+  return async (domain, cfg = settings.teams) => {
     const pages = await read(domain);
     if (!pages.length) throw new LookupError("final", "This company's website couldn't be read.");
-    const d = await call(ai, "/chat/completions", { model: ai.model, messages: [{ role: "user", content: R.prompt(domain, settings.teams, pages) }] });
+    const d = await call(ai, "/chat/completions", { model: ai.model, messages: [{ role: "user", content: R.prompt(domain, cfg, pages) }] });
     const text = answer(d); let result;
-    try { result = R.clean(JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)), settings.teams); } catch { throw new LookupError("retry", `${ai.name}'s answer couldn't be read.`); }
+    try { result = R.clean(JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)), cfg); } catch { throw new LookupError("retry", `${ai.name}'s answer couldn't be read.`); }
     return { result: { ...result, sources: pages.map(p => p.url).filter(u => u.startsWith("https://")) }, web: true, cost: typeof d.usage?.cost === "number" ? d.usage.cost : null };
   };
+}
+
+// Turns a plain request into a checked sheet design. Only the request, column headings and a few websites are sent.
+export async function designSheet(settings, { ask, sites, headings, groups, now }, client) {
+  const { ai } = settings; ask = String(ask || "").trim().slice(0, 4000);
+  groups = (Array.isArray(groups) ? groups : []).filter(g => g && typeof g.name === "string" && g.name.trim()).slice(0, 12).map(g => ({ id: g.id, name: g.name.trim().slice(0, 40), what: String(g.what || "").trim().slice(0, 400) }));
+  if (groups.length === 1) throw new Error("Add at least one more group, or leave the groups empty and let the AI suggest them.");
+  if (groups.length && ask.length < 8) ask = `Put each company in one of these groups: ${groups.map(g => g.name).join(", ")}.`;
+  if (ask.length < 8) throw new Error("Say what you want to find out, in a sentence or two.");
+  if (!ai.provider || ai.provider === "assistant") throw new Error("Custom sheets need an AI connected in Setup. They don't work through an assistant yet.");
+  const words = (v, n) => (Array.isArray(v) ? v : []).filter(x => typeof x === "string").slice(0, n).map(x => x.slice(0, 60));
+  const prompt = R.designPrompt(ask, { sites: words(sites, 15).map(R.domain).filter(Boolean), headings: words(headings, 20), groups }, now);
+  let raw;
+  if (ai.provider === "claude") { try { raw = await designWithClaude(settings, prompt, client || new Anthropic({ ...(ai.key && { apiKey: ai.key }), timeout: 120_000, maxRetries: 2 })); } catch (e) { throw e.status ? new Error(`Claude answered ${e.status}: ${String(e.error?.error?.message || e.message).slice(0, 200)}`) : e; } }
+  else {
+    const text = answer(await call(ai, "/chat/completions", { model: ai.model, messages: [{ role: "user", content: `${prompt}\n\nReply with only this JSON object:\n{"name": "", "label": "", "groups": [{"name": "", "what": ""}], "columns": [{"name": "", "what": "", "type": "text | number | yesno | choice", "options": []}], "signals": [{"name": "", "look": "", "weight": "most | some | little"}], "rules": "", "missing": []}` }] }));
+    try { raw = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch { throw new Error(`${ai.name}'s design couldn't be read. Try again, or use a larger model.`); }
+  }
+  return { plan: R.cleanPlan(groups.length ? R.withGroups(raw, groups) : raw, ask), missing: words(raw.missing, 6) };
 }
 
 export async function listModels(ai) {

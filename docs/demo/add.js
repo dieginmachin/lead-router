@@ -1,5 +1,5 @@
 // The Add leads box: paste anything, drop a file, or pick another way in. Used in Leads and as the last setup step.
-globalThis.createAdd = ({ root, info, added }) => {
+globalThis.createAdd = ({ root, info, added, sheet = () => "" }) => {
   const { el, arrow, api, copyBox } = UI, plural = n => `${n.toLocaleString("en")} lead${n === 1 ? "" : "s"}`;
   const SAMPLE = "amnhealthcare.com\nepic.com\nregions.com\nlincolnelectric.com\ntravelbank.com";
   let ready = { leads: [], skipped: [] }, timer;
@@ -29,7 +29,7 @@ globalThis.createAdd = ({ root, info, added }) => {
     clearTimeout(timer); look(); if (!ready.leads.length) return;
     go.disabled = true; found.textContent = "Adding.";
     try {
-      const out = await api("api/add", { leads: ready.leads }); box.value = ""; look();
+      const out = await api("api/add", { leads: ready.leads, sheet: sheet() }); box.value = ""; look();
       const text = `${out.added ? `Added ${plural(out.added)}.` : "Nothing new."}${out.already_added ? ` ${plural(out.already_added)} already added today.` : ""}`; found.textContent = text; added(out, text);
     } catch (e) { found.textContent = e.message; go.disabled = false; }
   }

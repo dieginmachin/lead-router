@@ -1,6 +1,6 @@
 <h1 align="center">Lead Router</h1>
-<p align="center"><b>Know what a lead does before you route it.</b><br>Your AI picks up signals about each company, scores every industry it could be, and sends the lead to the right sales team.</p>
-<p align="center"><a href="https://dieginmachin.github.io/lead-router/">Website</a> · <a href="https://dieginmachin.github.io/lead-router/demo/">Live demo</a> · <a href="https://dieginmachin.github.io/lead-router/guide.html">Guide</a></p>
+<p align="center"><b>Sort any list by what companies really do.</b><br>Paste your leads and name your groups. Your AI reads each website, scores the evidence and sorts them.</p>
+<p align="center"><a href="https://dieginmachin.github.io/lead-router/">Website</a> · <a href="https://dieginmachin.github.io/lead-router/demo/#sheet=example">See a sorted list</a> · <a href="https://dieginmachin.github.io/lead-router/guide.html">Guide</a></p>
 <p align="center"><img src="docs/media/lead-router.jpg" width="900" alt="Lead Router scoring Aya Healthcare 84 for Everything else, with the signals behind it"></p>
 
 ---
@@ -13,7 +13,7 @@ You need [Node 24](https://nodejs.org) or newer.
 npx github:dieginmachin/lead-router
 ```
 
-Your browser opens, and four short screens set up your AI, teams, CRM and first leads.
+Your browser opens, and four short screens set up your AI, teams, CRM and first leads. Just looking? Choose **Open a finished example** on the first screen. It needs no AI and no key.
 
 ## How it works
 
@@ -22,6 +22,20 @@ Your browser opens, and four short screens set up your AI, teams, CRM and first 
 3. **Route.** At 55 points or more, the lead goes to your CRM. Below that, or if the AI and the score disagree, it waits for you.
 
 What a company sells counts six times as much as who it sells to, so a company that staffs hospitals isn't sent to the healthcare team. Click any lead to see the signals behind its score.
+
+## Custom sheets
+
+Inbound leads go to your teams. For any other list, choose **New sheet**, paste the list and say what you want to know, such as "group these fire protection companies by what they do, and show their city and a reason to contact them."
+
+Your AI designs the groups, the columns and the evidence to look for. You can change all of it before anything runs, and change it again later. Each company gets one group with a score, plus an answer in every column. When a website doesn't say, the cell stays empty.
+
+**Your own groups.** Type them, separated by commas or one per line, or click them from a ready-made set such as industries or company size. "Hotels: places to stay" adds a description too. You can skip the AI's design and go straight to checking. **Edit groups** changes them later for free and keeps every answer. Teams for inbound leads work the same way, with plain industry names instead of codes.
+
+**Board or table.** The board has one column per group. Drag a company to move it, or accept the AI's best guess with one click. The bar on top shows each group's share.
+
+**The example.** `sample.json` holds 90 real companies we sorted. Their names and websites are replaced and blurred, and the evidence is reworded. The groups and scores are what Lead Router gave them.
+
+Custom sheets are never sent to your CRM. They need an AI connected in Setup, and don't work through an assistant yet.
 
 ## What it connects to
 

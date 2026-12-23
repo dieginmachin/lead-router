@@ -11,5 +11,8 @@ globalThis.UI = (() => {
     const b = el("button", { textContent: "Copy", type: "button", ariaLabel: `Copy ${label.toLowerCase()}`, onclick: async () => { try { await navigator.clipboard.writeText(value); } catch { const t = el("textarea", { value }); document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); } b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1600); } });
     return el("div", { className: "copy" }, el("b", { textContent: label }), el("pre", { textContent: secret ? value.replaceAll(secret, "••••••••") : value }), b);
   }
-  return { el, arrow, api, copyBox };
+  // A company's name and website. In the example, a made-up name shows blurred, and "Company 12" stands in for screen readers.
+  const who = r => r.mask ? [el("b", {}, el("span", { className: "sr", textContent: r.company }), el("span", { className: "blur", ariaHidden: "true", textContent: r.mask })), el("small", { className: "blur", ariaHidden: "true", textContent: r.mask.toLowerCase().replace(" ", "") + ".example" })] : null;
+  const initial = r => r.mask ? r.company.replace(/\D/g, "") : (r.company || r.domain || "?")[0].toUpperCase();
+  return { el, arrow, api, copyBox, who, initial };
 })();

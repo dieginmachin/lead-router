@@ -19,14 +19,20 @@ function pairs(node, name = "", out = [], depth = 0) {
 }
 
 export function findCompany(payload, websiteField = "") {
-  const all = pairs(payload).map(([k, v]) => [k, v, domain(v)]);
+  // One cell can list several addresses: "http://a.com http://b.com".
+  const several = v => { const p = v.trim().split(/[\s,;]+/).filter(Boolean); return p.length > 1 && p.length <= 20 && p.every(x => /@|^https?:|^www\./i.test(x) && domain(x)) ? p : [v]; };
+  const all = pairs(payload).flatMap(([k, v]) => several(v).map(x => [k, x, domain(x)]));
   const pick = test => all.find(([k, , d]) => d && test(k))?.[2];
   if (websiteField) {
     const set = pick(k => k === websiteField || k.startsWith(websiteField + " "));
     if (set && !isPersonal(set)) return { domain: set };
   }
   const page = /linkedin|facebook|instagram|twitter|page|referr|source|utm|form|submission|callback|redirect|avatar|image/;
-  const site = pick(k => !page.test(k) && /web ?_?-?site|domain|company.?url|homepage/.test(k));
+  const isSite = k => !page.test(k) && /web ?_?-?site|domain|company.?url|homepage/.test(k);
+  // When two different sites are listed, take the one that matches the company's name or work email.
+  const names = all.filter(([k]) => /member|company|name|empresa|organi[sz]|account|business/.test(k) && !isSite(k)).map(([, v]) => v.toLowerCase().replace(/[^a-z0-9]/g, "")), mails = all.filter(([, v]) => /^[^\s@]+@/.test(v)).map(([, , d]) => d);
+  const sites = all.filter(([k, , d]) => d && isSite(k)).map(([, , d]) => d), label = d => d.split(".")[0].replace(/[^a-z0-9]/g, "");
+  const site = sites.length > 1 && (sites.find(d => label(d).length > 2 && names.some(n => n.includes(label(d)))) || sites.find(d => mails.includes(d))) || sites[0];
   if (site && !isPersonal(site)) return { domain: site };
   const emails = all.filter(([, v, d]) => d && /^[^\s@]+@[^\s@]+$/.test(v.trim())).map(([, , d]) => d);
   const work = emails.find(d => !isPersonal(d));

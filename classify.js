@@ -12,6 +12,13 @@ export class LookupError extends Error {
 
 const schema = cfg => {
   const s = { type: "string" }, obj = properties => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
+  if (cfg.direct) return obj({
+    found: { type: "boolean" }, company: s, sells: s,
+    signals: { type: "array", items: obj({ kind: { type: "string", enum: cfg.signals.map(x => x.id) }, fact: s, group: { type: "string", enum: cfg.teams.map(t => t.id) }, strength: { type: "string", enum: ["strong", "some", "weak"] }, source: s }) },
+    team: { type: "string", enum: [...cfg.teams.map(t => t.id), "unsure"] }, confidence: { type: "string", enum: ["high", "medium", "low"] }, reason: s,
+    fields: obj(Object.fromEntries(cfg.fields.map(f => [f.id, f.type === "choice" ? { type: "string", enum: [...f.options, ""] } : f.type === "yesno" ? { type: "string", enum: ["yes", "no", ""] } : s]))),
+    sources: { type: "array", items: s }
+  });
   const properties = {
     found: { type: "boolean" }, company: s, sells: s,
     industries: { type: "array", items: obj({ naics: s, title: s }) },
@@ -24,8 +31,7 @@ const schema = cfg => {
 };
 
 export function createClassifier(settings, client = new Anthropic({ timeout: 240_000, maxRetries: 2 })) {
-  const cfg = settings.teams;
-  return async function classify(domain) {
+  return async function classify(domain, cfg = settings.teams) {
     const messages = [{ role: "user", content: R.prompt(domain, cfg) }];
     const usage = { input: 0, written: 0, cached: 0, output: 0, searches: 0 };
     let web = false, response;
@@ -55,8 +61,10 @@ export function createClassifier(settings, client = new Anthropic({ timeout: 240
         messages.push({ role: "assistant", content: response.content });
       }
     } catch (e) {
-      if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError || e instanceof Anthropic.NotFoundError || e instanceof Anthropic.BadRequestError)
+      if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError || e instanceof Anthropic.NotFoundError || e instanceof Anthropic.BadRequestError) {
+        if (/credit balance/i.test(e.message)) throw new LookupError("setup", "Your Claude credit has run out. Add some in the Claude Console under Billing, and the rest will carry on by itself.");
         throw new LookupError("setup", `Claude API refused the request (${e.status}): ${e.message}`);
+      }
       if (e instanceof Anthropic.APIError) throw new LookupError("retry", `Claude API problem (${e.status || "no connection"}).`);
       // The SDK throws a plain error when it finds no key or sign-in.
       throw new LookupError("setup", e.message);
@@ -72,4 +80,13 @@ export function createClassifier(settings, client = new Anthropic({ timeout: 240
     const cost = p ? ((usage.input + usage.written * 1.25) * p[0] + usage.cached * p[2] + usage.output * p[1]) / 1e6 + usage.searches * 0.01 : null;
     return { result, web, cost };
   };
+}
+
+// One question without web tools: turn a request into a sheet design.
+export async function designWithClaude(settings, prompt, client) {
+  const s = { type: "string" }, obj = properties => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false }), list = o => ({ type: "array", items: obj(o) });
+  const schema = obj({ name: s, label: s, groups: list({ name: s, what: s }), columns: list({ name: s, what: s, type: { type: "string", enum: ["text", "number", "yesno", "choice"] }, options: { type: "array", items: s } }), signals: list({ name: s, look: s, weight: { type: "string", enum: ["most", "some", "little"] } }), rules: s, missing: { type: "array", items: s } });
+  const r = await client.beta.messages.create({ model: settings.model, max_tokens: 16000, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default", output_config: { effort: "medium", format: { type: "json_schema", schema } }, messages: [{ role: "user", content: prompt }] });
+  if (r.stop_reason !== "end_turn") throw new Error(r.stop_reason === "refusal" ? "Claude declined this request. Try wording it differently." : "Claude's answer was incomplete. Try again.");
+  return JSON.parse(r.content.filter(b => b.type === "text").at(-1).text);
 }
