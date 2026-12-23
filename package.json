@@ -1,0 +1,45 @@
+{
+  "name": "lead-router",
+  "version": "1.0.0",
+  "description": "Paste your leads. An AI looks up what each company sells and sends it to the right sales team in your CRM.",
+  "license": "MIT",
+  "author": "GoodMeetsGreat (https://goodmeetsgreat.com)",
+  "homepage": "https://dieginmachin.github.io/lead-router/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dieginmachin/lead-router.git"
+  },
+  "keywords": [
+    "lead-routing",
+    "crm",
+    "sales",
+    "naics",
+    "mcp",
+    "hubspot",
+    "ai",
+    "open-source"
+  ],
+  "type": "module",
+  "bin": {
+    "lead-router": "bin/lead-router.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "try": "node --env-file-if-exists=.env try.js",
+    "check-crm": "node --env-file-if-exists=.env check-crm.js",
+    "save-key": "node save-key.js",
+    "hubspot": "node --env-file-if-exists=.env hubspot.js",
+    "test": "node --test",
+    "site": "node site.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@modelcontextprotocol/node": "^2.1.3",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "zod": "^4.6.7"
+  }
+}

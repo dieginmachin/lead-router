@@ -1,0 +1,29 @@
+{
+  "teams": [
+    {
+      "id": "health",
+      "name": "Healthcare",
+      "naics": "62",
+      "what": "Delivers care to patients: hospitals, clinics, physician and dental groups, home health, labs, senior care."
+    },
+    {
+      "id": "finance",
+      "name": "Financial services",
+      "naics": "52",
+      "what": "Sells financial products or moves money: banks, lenders, insurers, asset managers, brokers, payment processors."
+    },
+    {
+      "id": "mfg",
+      "name": "Manufacturing",
+      "naics": "31, 32, 33",
+      "what": "Makes physical goods in its own plants or under its own brand, including medical devices and drugs."
+    },
+    {
+      "id": "other",
+      "name": "Everything else",
+      "naics": "",
+      "what": "Any company that fits none of the others, including staffing, software, consulting, retail and distribution."
+    }
+  ],
+  "rules": "Staffing, software, billing or marketing sold to hospitals is Everything else, not Healthcare.\nA bank's technology subsidiary is Everything else, unless it sells financial products itself."
+}

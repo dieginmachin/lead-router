@@ -1,0 +1,11 @@
+{
+  "tool": "create_lead",
+  "arguments": {
+    "email": "{{person.email}}",
+    "name": "{{person.first}} {{person.last}}",
+    "company": "{{company.name}}",
+    "website": "{{company.domain}}",
+    "team": "{{team.name}}",
+    "notes": "{{company.reason}}"
+  }
+}
