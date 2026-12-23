@@ -1,6 +1,6 @@
 <h1 align="center">Lead Router</h1>
 <p align="center"><b>Sort any list by what companies really do.</b><br>Paste your leads and name your groups. Your AI reads each website, scores the evidence and sorts them.</p>
-<p align="center"><a href="https://dieginmachin.github.io/lead-router/">Website</a> · <a href="https://dieginmachin.github.io/lead-router/demo/#sheet=example">See a sorted list</a> · <a href="https://dieginmachin.github.io/lead-router/guide.html">Guide</a></p>
+<p align="center"><a href="https://leadrouter.goodmeetsgreat.com/">Website</a> · <a href="https://leadrouter.goodmeetsgreat.com/demo/#sheet=example">See a sorted list</a> · <a href="https://leadrouter.goodmeetsgreat.com/guide.html">Guide</a></p>
 <p align="center"><img src="docs/media/lead-router.jpg" width="900" alt="Lead Router scoring Aya Healthcare 84 for Everything else, with the signals behind it"></p>
 
 ---
@@ -64,7 +64,7 @@ npm start
 - `npm run try -- acme.com` prints one decision and sends nothing.
 - `npm run site` rebuilds the demo in `docs/demo` after you change the interface.
 
-To put it online, use the `Dockerfile` with a disk at `/data`. The [guide](https://dieginmachin.github.io/lead-router/guide.html#online) has the steps.
+To put it online, use the `Dockerfile` with a disk at `/data`. The [guide](https://leadrouter.goodmeetsgreat.com/guide.html#online) has the steps.
 
 ## License
 
@@ -72,4 +72,4 @@ The code is [MIT](LICENSE). The website's photo and the GoodMeetsGreat logo belo
 
 ## Want help?
 
-Lead Router is made by [GoodMeetsGreat](https://goodmeetsgreat.com), a B2B lead generation agency. Try our [free outbound skills](https://dieginmachin.github.io/gmg-skills/), or [book a call](https://calendio.ai/diego-garza/intro-call?utm_source=lead-router&utm_content=readme) if you want more leads to route.
+Lead Router is made by [GoodMeetsGreat](https://goodmeetsgreat.com), a B2B lead generation agency. Try our [free outbound skills](https://skills.goodmeetsgreat.com/), or [book a call](https://calendio.ai/diego-garza/intro-call?utm_source=lead-router&utm_content=readme) if you want more leads to route.

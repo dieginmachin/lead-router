@@ -1,5 +1,5 @@
 // The footer shared by the GoodMeetsGreat open source pages. footer.js brings it to life.
-const SKILLS = "https://dieginmachin.github.io/gmg-skills/", APP = "https://dieginmachin.github.io/lead-router/";
+const SKILLS = "https://skills.goodmeetsgreat.com/", APP = "https://leadrouter.goodmeetsgreat.com/";
 export const LIST = [
   ["outbound-estimate", "Outbound estimate", "How many calls could you book?", "grow"],
   ["50-company-test", "50-company test", "Can your buyers be reached?", "target"],

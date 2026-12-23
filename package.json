@@ -4,7 +4,7 @@
   "description": "Paste your leads. An AI scores every industry each company could be and sends the lead to the right sales team in your CRM.",
   "license": "MIT",
   "author": "GoodMeetsGreat (https://goodmeetsgreat.com)",
-  "homepage": "https://dieginmachin.github.io/lead-router/",
+  "homepage": "https://leadrouter.goodmeetsgreat.com/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/dieginmachin/lead-router.git"
