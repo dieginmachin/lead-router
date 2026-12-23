@@ -42,16 +42,16 @@ export function pageText(html, max = 6000) {
   return decode([title, meta("og:site_name"), meta("description"), body].join("\n")).replace(/[^\S\n]+/g, " ").replace(/\s*\n\s*/g, "\n").trim().slice(0, max);
 }
 
-// The home page, plus the About page when it links to one.
+// The home page, plus up to three more that carry different signals: what it sells, who it is, and who it hires.
+const WORTH = [/product|service|solution|what-we-do|pricing/i, /about|company|who-we-are|our-story/i, /career|jobs|join-us/i];
 export async function readCompany(domain, read = readUrl) {
   let home;
   for (const u of [`https://${domain}/`, `https://www.${domain}/`, `http://${domain}/`]) try { home = await read(u); break; } catch {}
   if (!home) return [];
-  const pages = [{ url: home.url, text: pageText(home.text) }], site = new URL(home.url);
-  const about = [...home.text.matchAll(/<a\b[^>]*href=["']([^"'#]+)["']/gi)].map(m => { try { return new URL(m[1], site); } catch { return null; } })
-    .find(u => u && u.hostname === site.hostname && u.href !== site.href && /about|company|who-we-are|what-we-do|our-story/i.test(u.pathname));
-  if (about) try { const p = await read(about.href); pages.push({ url: p.url, text: pageText(p.text, 4000) }); } catch {}
-  return pages.filter(p => p.text.length > 80);
+  const site = new URL(home.url), links = [...home.text.matchAll(/<a\b[^>]*href=["']([^"'#]+)["']/gi)].map(m => { try { return new URL(m[1], site); } catch { return null; } }).filter(u => u && u.hostname === site.hostname && u.pathname !== site.pathname);
+  const picks = [...new Set(WORTH.map(w => links.filter(u => w.test(u.pathname)).sort((a, b) => a.pathname.length - b.pathname.length)[0]?.href).filter(Boolean))];
+  const more = await Promise.all(picks.map(u => read(u).then(p => ({ url: p.url, text: pageText(p.text, 3000) }), () => null)));
+  return [{ url: home.url, text: pageText(home.text) }, ...more].filter(p => p && p.text.length > 80);
 }
 
 // A Google Sheet shared as "Anyone with the link", as CSV text.

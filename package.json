@@ -1,7 +1,7 @@
 {
   "name": "lead-router",
-  "version": "1.0.0",
-  "description": "Paste your leads. An AI looks up what each company sells and sends it to the right sales team in your CRM.",
+  "version": "1.1.0",
+  "description": "Paste your leads. An AI scores every industry each company could be and sends the lead to the right sales team in your CRM.",
   "license": "MIT",
   "author": "GoodMeetsGreat (https://goodmeetsgreat.com)",
   "homepage": "https://dieginmachin.github.io/lead-router/",

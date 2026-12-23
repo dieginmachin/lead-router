@@ -20,7 +20,8 @@ import { isPrivate, pageText, readCompany, readSheet, readUrl } from "../web.js"
 const dir = mkdtempSync(join(tmpdir(), "lead-router-")), cleanup = [];
 after(async () => { for (const f of cleanup.reverse()) await f(); rmSync(dir, { recursive: true, force: true }); });
 const until = async (f, ms = 5000) => { const end = Date.now() + ms; for (;;) { const v = await f(); if (v) return v; if (Date.now() > end) throw new Error("timed out: " + f); await new Promise(r => setTimeout(r, 15)); } };
-const good = (o = {}) => ({ found: true, company: "Acme", sells: "Widgets", naics: "332710", naics_title: "Machine Shops", team: "mfg", confidence: "high", reason: "Makes parts.", sources: ["https://acme.com"], ...o });
+const evidence = naics => naics ? { industries: [{ naics, title: "Machine Shops" }], signals: [["sells", "strong"], ["self", "strong"], ["sites", "some"], ["jobs", "some"]].map(([kind, strength]) => ({ kind, strength, naics, fact: "Runs its own shop", source: "https://acme.com" })) } : { industries: [], signals: [] };
+const good = ({ naics = "332710", ...o } = {}) => ({ found: true, company: "Acme", sells: "Widgets", ...evidence(naics), team: "mfg", confidence: "high", reason: "Makes parts.", sources: ["https://acme.com"], ...o });
 const pages = async d => d === "dead.com" ? [] : [{ url: `https://${d}/`, text: `${d} makes widgets in its own plant.` }];
 
 async function fakeAi(reply) {

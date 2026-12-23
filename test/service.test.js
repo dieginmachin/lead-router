@@ -20,7 +20,8 @@ const until = async (f, ms = 5000) => { const end = Date.now() + ms; for (;;) { 
 const listen = async h => { const s = createServer(h); await new Promise(r => s.listen(0, "127.0.0.1", r)); cleanup.push(() => new Promise(r => { s.closeAllConnections(); s.close(r); })); return `http://127.0.0.1:${s.address().port}`; };
 const read = async req => { let s = ""; for await (const c of req) s += c; return s; };
 
-const answer = (o = {}) => ({ found: true, company: "Acme", sells: "Widgets", naics: "332710", naics_title: "Machine Shops", team: "mfg", confidence: "high", reason: "Makes parts.", sources: ["https://acme.com"], ...o });
+const evidence = naics => naics ? { industries: [{ naics, title: "Machine Shops" }], signals: [["sells", "strong"], ["self", "strong"], ["sites", "some"], ["jobs", "some"]].map(([kind, strength]) => ({ kind, strength, naics, fact: "Runs its own shop", source: "https://acme.com" })) } : { industries: [], signals: [] };
+const answer = ({ naics = "332710", ...o } = {}) => ({ found: true, company: "Acme", sells: "Widgets", ...evidence(naics), team: "mfg", confidence: "high", reason: "Makes parts.", sources: ["https://acme.com"], ...o });
 const FETCHED = { type: "web_fetch_tool_result", tool_use_id: "srv1", content: { type: "web_fetch_result", url: "https://acme.com", content: { type: "document", source: { type: "text", media_type: "text/plain", data: "x" } } } };
 const message = (o, stop = "end_turn", extra = [FETCHED]) => ({ id: "msg", type: "message", role: "assistant", model: "claude-opus-5-6", stop_reason: stop, content: [{ type: "text", text: "Looking." }, ...extra, ...(o ? [{ type: "text", text: typeof o === "string" ? o : JSON.stringify(o) }] : [])], usage: { input_tokens: 10000, output_tokens: 1000, server_tool_use: { web_search_requests: 1 } } });
 

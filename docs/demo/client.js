@@ -37,7 +37,7 @@
 
   $("csv").onclick = () => {
     const q = v => { v = String(v ?? ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };
-    const table = [["Website", "Company", "Email", "Name", "Team", "Chosen by", "Confidence", "NAICS code", "What it sells", "Reason"], ...rows.map(r => [r.domain, r.company, r.email, r.person, r.team ? teams.find(t => t.id === r.team)?.name : r.busy ? "Waiting" : "Needs review", r.team ? (r.manual ? "Person" : "Automatic") : "", r.confidence, r.naics, r.sells, r.why || r.reason])];
+    const table = [["Website", "Company", "Email", "Name", "Team", "Chosen by", "Confidence", "Match score", "Possible industries", "NAICS code", "What it sells", "Reason"], ...rows.map(r => [r.domain, r.company, r.email, r.person, r.team ? teams.find(t => t.id === r.team)?.name : r.busy ? "Waiting" : "Needs review", r.team ? (r.manual ? "Person" : "Automatic") : "", r.confidence, r.match?.score, r.match?.industries.map(i => `${i.title} ${i.score}`).join("; "), r.naics, r.sells, r.why || r.reason])];
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob(["\uFEFF" + table.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv" })), download: "leads.csv" }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
 
@@ -45,10 +45,10 @@
     if (busy) return;
     try {
       const d = await api("api/leads"); if (busy) return;
-      teams = d.teams; rows = d.leads; sheet.update(rows, teams);
+      teams = d.teams; rows = d.leads; sheet.update(rows, teams, d.scoring);
       const n = rows.filter(r => r.team === null && !r.busy).length, w = rows.filter(r => r.busy).length;
       $("title").textContent = !rows.length ? "Add your first leads." : n ? `${plural(n)} need${n === 1 ? "s" : ""} your call.` : w ? `${plural(w)} on the way.` : "Every lead has a team.";
-      $("csv").hidden = !rows.length; $("leads").hidden = !rows.length; $("summary").hidden = !d.summary;
+      $("csv").hidden = !rows.length; $("add").hidden = !rows.length; $("leads").hidden = !rows.length; $("summary").hidden = !d.summary;
       $("summary").textContent = d.summary; $("alerts").replaceChildren(...d.alerts.map(t => Object.assign(document.createElement("p"), { className: "alert", textContent: t })));
       if ($("status").dataset.lost) { say(""); delete $("status").dataset.lost; }
     } catch { say("Can't reach Lead Router. Trying again."); $("status").dataset.lost = "1"; }

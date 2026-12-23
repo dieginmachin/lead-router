@@ -24,7 +24,7 @@ export function createAgent({ settings, store, router }) {
     });
     s.registerTool("save_check", {
       description: "Save what you found about one company. The lead is then routed, or held for a person when the evidence is weak.",
-      inputSchema: z.object({ domain: z.string(), found: z.boolean(), company: z.string(), sells: z.string(), naics: z.string().describe("6-digit 2022 NAICS code, or empty"), naics_title: z.string(), team: z.string().describe("a team id, or unsure"), confidence: z.enum(["high", "medium", "low"]), reason: z.string(), sources: z.array(z.string()).describe("https pages you actually opened") })
+      inputSchema: z.object({ domain: z.string(), found: z.boolean(), company: z.string(), sells: z.string(), industries: z.array(z.object({ naics: z.string().describe("6-digit 2022 NAICS code"), title: z.string() })).max(4), signals: z.array(z.object({ kind: z.enum(Object.keys(R.SIGNALS)), fact: z.string().describe("what you found, under 14 words"), naics: z.string().describe("a code from industries"), strength: z.enum(["strong", "some", "weak"]), source: z.string().describe("https page it came from") })).max(18), team: z.string().describe("a team id, or unsure"), confidence: z.enum(["high", "medium", "low"]), reason: z.string(), sources: z.array(z.string()).describe("https pages you actually opened") })
     }, async ({ domain, ...result }) => {
       const done = router.saveCheck(R.domain(domain), result);
       return done.length ? text(done.map(d => d.team ? `Routed to ${teams().find(t => t.id === d.team).name}.` : `Held for a person. ${d.why}`).join(" ")) : { isError: true, ...text(`No waiting lead has the domain ${domain}.`) };

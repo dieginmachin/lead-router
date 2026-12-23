@@ -10,16 +10,16 @@ globalThis.createSheet = ({ root, tabs, actions, delivery = false, empty, onfilt
     roomy: '<rect x="2" y="2.5" width="12" height="4.5" rx="1"/><rect x="2" y="9" width="12" height="4.5" rx="1"/>', tight: '<path d="M2 3.5h12M2 6.5h12M2 9.5h12M2 12.5h12"/>'
   };
   const COLS = [
-    { id: "company", name: "Company", w: delivery ? 218 : 236, sort: r => (r.company || r.domain || "~").toLowerCase() },
+    { id: "company", name: "Company", w: delivery ? 224 : 236, sort: r => (r.company || r.domain || "~").toLowerCase() },
     { id: "team", name: "Team", w: 206, sort: r => r.team ? 1 + teams.findIndex(t => t.id === r.team) : 0 },
+    { id: "confidence", name: "Match score", w: 214, sort: r => -(r.match?.score ?? (RANK[r.confidence] || 0) * 25) },
     ...(delivery ? [{ id: "delivery", name: "CRM", w: 118, sort: r => ({ failed: 0, waiting: 1, sent: 2 })[r.delivery?.state] ?? 3 }] : []),
     { id: "sells", name: "What it sells", w: delivery ? 200 : 260, sort: r => (r.sells || "~").toLowerCase() },
     { id: "naics", name: "NAICS code", w: delivery ? 150 : 170, sort: r => r.naics || "~" },
-    { id: "confidence", name: "Confidence", w: 110, sort: r => -(RANK[r.confidence] || 0) },
     { id: "at", name: "Added", w: 102, sort: r => -(r.at || 0) },
     { id: "act", name: "Details", w: 76 }
   ];
-  let rows = [], teams = [], view = [], filter = "all", sort = { id: null, dir: 1 }, page = 0, per = 10, anchor = null, open = null;
+  let rows = [], teams = [], meta = { route: 55, kinds: {} }, view = [], filter = "all", sort = { id: null, dir: 1 }, page = 0, per = 10, anchor = null, open = null;
   const picked = new Set(), nodes = new Map(), off = new Set(), only = new Set();
   const color = id => { const i = teams.findIndex(t => t.id === id); return i < 0 ? "ch" : "c" + i % 4; };
   const teamName = id => teams.find(t => t.id === id)?.name;
@@ -98,11 +98,6 @@ globalThis.createSheet = ({ root, tabs, actions, delivery = false, empty, onfilt
     s.onchange = () => actions.assign([r.id], s.value); return el("span", { className: "team dot " + color(r.team) }, s);
   }
   const DELIVERY = { sent: "Sent", waiting: "Sending", failed: "Not sent" };
-  function gauge(level) {
-    const g = el("span", { className: "gauge", data: { level } });
-    g.innerHTML = `<svg viewBox="0 0 48 27" aria-hidden="true"><path d="M4 24a20 20 0 0 1 40 0" pathLength="100"/><path d="M4 24a20 20 0 0 1 40 0" pathLength="100" stroke-dasharray="${RANK[level] === 3 ? 100 : RANK[level] * 33} 200"/></svg>`;
-    g.append(el("span", { textContent: level[0].toUpperCase() + level.slice(1) })); return g;
-  }
   function make(r) {
     const td = (cls, ...k) => el("td", { className: cls, tabIndex: -1 }, ...k), text = v => el("span", { textContent: v || "", title: v || "" });
     const box = el("input", { type: "checkbox", ariaLabel: `Select ${r.company || r.domain || "this lead"}`, checked: picked.has(r.id), onclick: e => select(r.id, box.checked, e.shiftKey) });
@@ -111,7 +106,7 @@ globalThis.createSheet = ({ root, tabs, actions, delivery = false, empty, onfilt
       team: () => td("teamcell", teamMenu(r)),
       sells: () => td("sells", text(r.busy ? "" : r.team ? r.sells : [r.why, r.sells].filter(Boolean).join(" "))),
       naics: () => td("naics", r.naics && !r.busy ? el("span", { title: r.naics_title || "" }, el("b", { textContent: r.naics }), el("small", { textContent: r.naics_title || "" })) : text(r.busy ? "" : "NA")),
-      confidence: () => td("confcell", r.confidence && !r.busy ? gauge(r.confidence) : null),
+      confidence: () => td("confcell", r.busy ? (r.idle ? null : el("span", { className: "scan" }, el("span", { className: "ticks" }), el("small", { textContent: "Reading signals" }))) : r.match ? Score.cell(r, teams, meta) : r.confidence ? el("span", { className: "match nil", textContent: r.confidence === "low" ? "No score" : `${r.confidence[0].toUpperCase() + r.confidence.slice(1)} confidence` }) : null),
       delivery: () => td("send", r.delivery ? el("span", { className: "tag dot " + r.delivery.state, textContent: DELIVERY[r.delivery.state] }) : null),
       at: () => td("at", text(ago(r.at))),
       act: () => td("act", el("button", { className: "round", ariaLabel: `Details for ${r.company || r.domain || "this lead"}`, title: "Details", onclick: () => show(r.id) }, icon(IC.edit)))
@@ -131,9 +126,10 @@ globalThis.createSheet = ({ root, tabs, actions, delivery = false, empty, onfilt
       el("div", { className: "bar" }, el("button", { textContent: "Previous", onclick: () => step(-1) }), el("button", { textContent: "Next", onclick: () => step(1) }), el("button", { className: "plain", textContent: "Close", onclick: close })),
       el("h3", { textContent: r.company || r.domain || "Unknown company" }), r.domain ? el("a", { href: "https://" + r.domain, target: "_blank", rel: "noopener noreferrer", textContent: r.domain }) : "",
       teamMenu(r), r.why ? el("p", { className: "hold", textContent: r.why }) : "",
-      el("dl", {}, ...[item("Why", r.reason), item("Sells", r.sells), item("NAICS code", r.naics && `${r.naics} ${r.naics_title || ""}`), item("Confidence", r.confidence), item("Team chosen by", r.team && (r.manual ? "A person" : "The AI and the NAICS code")), item("Your tag", r.expected && teamName(r.expected)), item("CRM", r.delivery && (DELIVERY[r.delivery.state] + (r.delivery.error ? `. ${r.delivery.error}` : ""))), item("Sources", ...links), r.form && item("Form answers", el("pre", { textContent: JSON.stringify(r.form, null, 2) }))].filter(Boolean)),
+      r.match && !r.busy ? Score.detail(r, teams, meta) : "",
+      el("dl", {}, ...[item("Why", r.reason), item("Sells", r.sells), item("NAICS code", r.naics && `${r.naics} ${r.naics_title || ""}`), item("Confidence", !r.match && r.confidence), item("Team chosen by", r.team && (r.manual ? "A person" : "The AI, and the score agreed")), item("Your tag", r.expected && teamName(r.expected)), item("CRM", r.delivery && (DELIVERY[r.delivery.state] + (r.delivery.error ? `. ${r.delivery.error}` : ""))), item("Sources", ...links), r.form && item("Form answers", el("pre", { textContent: JSON.stringify(r.form, null, 2) }))].filter(Boolean)),
       el("div", { className: "bar" }, ...[r.delivery?.state === "failed" && ["resend", "Send again"], ["recheck", "Check again"], ["remove", "Remove"]].filter(a => a && actions[a[0]]).map(([k, t]) => el("button", { textContent: t, disabled: !!r.busy, onclick: () => actions[k]([r.id]) }))));
-    panel.hidden = false; if (focus) panel.focus({ preventScroll: true });
+    panel.classList.toggle("grow", !!focus); panel.hidden = false; if (focus) panel.scrollTop = 0, panel.focus({ preventScroll: true });
   }
 
   function setFilter(id) { filter = id; again(); }
@@ -145,7 +141,9 @@ globalThis.createSheet = ({ root, tabs, actions, delivery = false, empty, onfilt
     pager.replaceChildren(el("span", { className: "total", textContent: `Total ${plural(view.length)}` }), to(page - 1, "Previous page", icon(IC.prev)), ...kids, to(page + 1, "Next page", icon(IC.next)), perPage);
   }
 
+  let bare = null; // the CRM column appears once something has been sent to one
   function draw() {
+    if (delivery && bare !== !rows.some(r => r.delivery)) { if (bare = !rows.some(r => r.delivery)) off.add("delivery"); else off.delete("delivery"); size(); }
     const n = id => rows.filter(r => !r.busy && (r.team || "review") === id).length;
     [["all", "All", rows.length], ["review", "Needs review", n("review")], ...teams.map(t => [t.id, t.name, n(t.id)])].forEach(([id, name, c], i) => {
       const b = tabs.children[i] || tabs.appendChild(el("button", {}, el("span"), el("span", { className: "n" })));
@@ -182,5 +180,5 @@ globalThis.createSheet = ({ root, tabs, actions, delivery = false, empty, onfilt
     const send = bulk.querySelector("[data-act=resend]"); if (send) send.hidden = !rows.some(r => picked.has(r.id) && r.delivery?.state === "failed");
     if (open) drawPanel();
   }
-  return { extra, filter: setFilter, update(next, t) { rows = next; teams = t; draw(); } };
+  return { extra, filter: setFilter, update(next, t, m) { rows = next; teams = t; if (m) meta = m; draw(); } };
 };

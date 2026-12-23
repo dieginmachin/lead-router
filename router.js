@@ -8,7 +8,7 @@ const LOOKUP_TRIES = 4, SEND_TRIES = 10;
 export function createRouter({ settings, store, classify, now = Date.now, log = console.log }) {
   const busy = new Set(), sending = new Set();
   const wait = tries => Math.min(settings.baseDelay * 2 ** (tries - 1), 6 * 3_600_000);
-  const rules = () => createHash("sha256").update(JSON.stringify(settings.teams)).digest("hex"); // answers are reused only under the same teams and rules
+  const rules = () => createHash("sha256").update("signals-1" + JSON.stringify(settings.teams)).digest("hex"); // answers are reused only under the same teams, rules and way of scoring
   let blocked = null, blockedUntil = 0, timer, swept = 0;
 
   function accept(payload, raw, source = "form") {
@@ -33,7 +33,8 @@ export function createRouter({ settings, store, classify, now = Date.now, log = 
     const body = {
       event: team ? "lead.routed" : "lead.needs_review", delivery_id: sendId, lead_id: id, received_at: new Date(l.created).toISOString(),
       team: team && (({ name, crm }) => ({ id: team, name, crm: crm || name }))(settings.teams.teams.find(x => x.id === team)), routed_by: team ? (manual ? "person" : "automatic") : null, review_reason: why,
-      company: { domain: l.domain, name: r.company || null, sells: r.sells || null, naics: r.naics || null, naics_title: r.naics_title || null, confidence: r.confidence || null, reason: r.reason || null },
+      company: { domain: l.domain, name: r.company || null, sells: r.sells || null, naics: r.naics || null, naics_title: r.naics_title || null, confidence: r.confidence || null, reason: r.reason || null,
+        ...(r.signals && (k => ({ confidence: k.level, score: k.score, industries: k.industries.map(({ naics, title, score }) => ({ naics, title, score })) }))(R.rank(r, settings.teams))) },
       person: findPerson(JSON.parse(l.payload)),
       form: JSON.parse(l.payload)
     };
